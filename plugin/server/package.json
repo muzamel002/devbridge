@@ -12,6 +12,7 @@
     "start:http": "DEVBRIDGE_TRANSPORT=http node index.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.27.1"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.1.12"
   }
 }
