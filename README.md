@@ -131,10 +131,10 @@ The endpoint is:
 http://127.0.0.1:43822/mcp
 ```
 
-Optional bearer authentication:
+Required bearer authentication:
 
 ```bash
-DEVBRIDGE_TRANSPORT=http DEVBRIDGE_MCP_TOKEN='use-a-long-random-secret' npm start
+DEVBRIDGE_TRANSPORT=http DEVBRIDGE_MCP_TOKEN="$(openssl rand -hex 32)" npm start
 ```
 
 When configured, the MCP client must send `Authorization: Bearer <token>`. Keep the endpoint bound to loopback and expose it only through a separately secured tunnel. Do not bind it to `0.0.0.0` or expose port 43822 directly to the internet.

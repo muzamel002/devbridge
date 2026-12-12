@@ -9,7 +9,8 @@
   },
   "scripts": {
     "start": "node index.mjs",
-    "start:http": "DEVBRIDGE_TRANSPORT=http node index.mjs"
+    "start:http": "DEVBRIDGE_TRANSPORT=http node index.mjs",
+    "test": "node --test"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

@@ -2,11 +2,11 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
-import { timingSafeEqual } from 'node:crypto';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { hasValidBearerToken, isAllowedHost, isAllowedOrigin } from './http-security.mjs';
 
 const VERSION = '0.2.0';
 const TOKEN_FILE = path.join(os.homedir(), '.devbridge', 'bridge-token');
@@ -67,42 +67,54 @@ async function startStdio() {
   await server.connect(transport);
 }
 
+async function handleHttpRequest(req, res, expectedToken) {
+  if (req.url?.split('?')[0] !== '/mcp') {
+    res.writeHead(404).end('Not found');
+    return;
+  }
+  if (!['POST', 'GET', 'DELETE'].includes(req.method || '')) {
+    res.writeHead(405, { Allow: 'GET, POST, DELETE' }).end('Method not allowed');
+    return;
+  }
+  if (!isAllowedHost(req.headers.host, HTTP_PORT) ||
+      !isAllowedOrigin(req.headers.origin, HTTP_PORT)) {
+    res.writeHead(403).end('Forbidden host or origin');
+    return;
+  }
+  if (!hasValidBearerToken(req.headers.authorization, expectedToken)) {
+    res.writeHead(401, { 'WWW-Authenticate': 'Bearer' }).end('Unauthorized');
+    return;
+  }
+
+  // Stateless transports are single-request instances in the MCP SDK.
+  // Reusing one transport after initialization causes subsequent requests to fail.
+  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+  const server = createMcpServer();
+  try {
+    await server.connect(transport);
+    await transport.handleRequest(req, res);
+  } catch (error) {
+    if (!res.headersSent) res.writeHead(500).end('MCP request failed');
+    else res.end();
+    process.stderr.write(`DevBridge MCP HTTP error: ${error instanceof Error ? error.message : String(error)}\n`);
+  } finally {
+    await transport.close().catch(() => {});
+    await server.close().catch(() => {});
+  }
+}
+
 async function startHttp() {
   const expectedToken = process.env.DEVBRIDGE_MCP_TOKEN;
-  const httpServer = http.createServer(async (req, res) => {
-    if (req.url?.split('?')[0] !== '/mcp') {
-      res.writeHead(404).end('Not found');
-      return;
-    }
-    if (!['POST', 'GET', 'DELETE'].includes(req.method || '')) {
-      res.writeHead(405, { Allow: 'GET, POST, DELETE' }).end('Method not allowed');
-      return;
-    }
-    if (expectedToken) {
-      const supplied = req.headers.authorization?.startsWith('Bearer ')
-        ? req.headers.authorization.slice(7)
-        : '';
-      const a = Buffer.from(supplied);
-      const b = Buffer.from(expectedToken);
-      if (a.length !== b.length || !timingSafeEqual(a, b)) {
-        res.writeHead(401, { 'WWW-Authenticate': 'Bearer' }).end('Unauthorized');
-        return;
-      }
-    }
-    try {
-      await transport.handleRequest(req, res);
-    } catch (error) {
-      if (!res.headersSent) res.writeHead(500).end('MCP request failed');
-      else res.end();
-      process.stderr.write(`DevBridge MCP HTTP error: ${error instanceof Error ? error.message : String(error)}\n`);
-    }
+  if (typeof expectedToken !== 'string' || expectedToken.length < 32) {
+    throw new Error('HTTP mode requires DEVBRIDGE_MCP_TOKEN with at least 32 characters. Generate one with: openssl rand -hex 32');
+  }
+  if (!Number.isInteger(HTTP_PORT) || HTTP_PORT < 1 || HTTP_PORT > 65535) {
+    throw new Error('DEVBRIDGE_MCP_PORT must be a valid TCP port.');
+  }
+
+  const httpServer = http.createServer((req, res) => {
+    void handleHttpRequest(req, res, expectedToken);
   });
-
-  // Stateless Streamable HTTP keeps the endpoint simple for local tunnel clients.
-  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
-  const mcpServer = createMcpServer();
-  await mcpServer.connect(transport);
-
   await new Promise((resolve, reject) => {
     httpServer.once('error', reject);
     httpServer.listen(HTTP_PORT, '127.0.0.1', resolve);

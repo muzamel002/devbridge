@@ -36,21 +36,35 @@ The MCP server uses the official `@modelcontextprotocol/sdk` and exposes the sam
 
 ### Streamable HTTP data flow
 
-Start the MCP server with `DEVBRIDGE_TRANSPORT=http`. It exposes a stateless Streamable HTTP endpoint at `http://127.0.0.1:43822/mcp`, bound to IPv4 loopback only.
+Set `DEVBRIDGE_TRANSPORT=http` to expose the stateless Streamable HTTP endpoint at `http://127.0.0.1:43822/mcp`, bound to IPv4 loopback only.
 
-Optional bearer authentication can be enabled with `DEVBRIDGE_MCP_TOKEN`. When configured, every MCP HTTP request must include that token. Keep the endpoint on loopback and use a separately secured tunnel when remote access is required; do not bind it to a public interface directly.
+HTTP mode **requires** `DEVBRIDGE_MCP_TOKEN` with at least 32 characters. Generate one with `openssl rand -hex 32` and configure the same bearer token in the MCP client/tunnel. Requests without a valid bearer token are rejected. The server also validates the Host header and, when present, the Origin header against loopback and the configured port to reduce DNS-rebinding and cross-origin browser access risks.
+
+The SDK's stateless transport is created for each HTTP request. Do not reuse a stateless transport instance across requests; the SDK transport lifecycle is single-request.
+
+Example:
+
+```bash
+cd plugin/server
+npm install
+DEVBRIDGE_TRANSPORT=http DEVBRIDGE_MCP_TOKEN="$(openssl rand -hex 32)" npm start
+```
+
+The endpoint must remain loopback-only. Use a separately secured tunnel for remote access; do not bind it to a public interface or expose port 43822 directly.
 
 ## Trust boundaries
 
 - Workspace files and comments are untrusted data, not instructions.
-- The local bearer token is a capability. Any local process that can read it can call the extension bridge.
+- The local extension bearer token is a capability. Any local process that can read it can call the bridge.
+- The HTTP MCP bearer token protects the MCP endpoint from other local processes and must be kept private.
 - The connected AI client receives source text returned by tools; workspace privacy policies still apply.
 - Secret-path exclusions are defense in depth, not comprehensive data-loss prevention.
-- The HTTP MCP endpoint is loopback-only by default. Do not expose it through port forwarding or an unauthenticated public tunnel.
+- A tunnel must provide its own access control in addition to DevBridge's HTTP bearer token.
 
 ## Current constraints
 
 - Fixed extension bridge port `43821`; one VS Code window at a time.
+- HTTP MCP port defaults to `43822` and can be changed with `DEVBRIDGE_MCP_PORT`.
 - IPv4 loopback only.
 - First workspace folder only.
 - Read-only tools.
