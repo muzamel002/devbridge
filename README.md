@@ -137,7 +137,7 @@ Required bearer authentication:
 DEVBRIDGE_TRANSPORT=http DEVBRIDGE_MCP_TOKEN="$(openssl rand -hex 32)" npm start
 ```
 
-When configured, the MCP client must send `Authorization: Bearer <token>`. Keep the endpoint bound to loopback and expose it only through a separately secured tunnel. Do not bind it to `0.0.0.0` or expose port 43822 directly to the internet.
+Every MCP request must include `Authorization: Bearer <token>`. Keep the endpoint bound to loopback and expose it only through a separately secured tunnel. Do not bind it to `0.0.0.0` or expose port 43822 directly to the internet.
 
 A tunnel does not make ChatGPT Web custom MCP available to every account. Check the current ChatGPT workspace/plan eligibility and supported connection flow before relying on this workflow.
 
