@@ -1,0 +1,5 @@
+**/*
+!package.json
+!out/**
+!README.md
+!LICENSE

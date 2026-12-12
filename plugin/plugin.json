@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "devbridge",
+  "version": "0.1.0",
+  "description": "A local, read-only MCP bridge between ChatGPT Desktop and the active VS Code workspace.",
+  "author": {
+    "name": "Muzamel Hashimi"
+  },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "DevBridge",
+        "shortDescription": "ChatGPT for your VS Code project",
+        "longDescription": "Inspect the active VS Code workspace, selected code, diagnostics, and Git changes through a local, token-authenticated, read-only bridge. Does not run shell commands or modify files.",
+        "developerName": "DevBridge",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Interactive"
+        ],
+        "defaultPrompt": [
+          "Connect to my active VS Code project and explain its architecture.",
+          "Review the selected code and identify potential bugs or improvements.",
+          "Inspect my Git changes and help me prepare a safe implementation plan."
+        ]
+      }
+    }
+  }
+}
