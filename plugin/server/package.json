@@ -1,0 +1,19 @@
+{
+  "name": "devbridge-mcp-server",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Local MCP server for DevBridge, supporting STDIO and Streamable HTTP transports.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node index.mjs",
+    "start:http": "DEVBRIDGE_TRANSPORT=http node index.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.1.12"
+  }
+}
